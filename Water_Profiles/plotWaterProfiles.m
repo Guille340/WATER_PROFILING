@@ -52,39 +52,38 @@ function hfig = plotProfiles(WaterProfiles,measure,maxDepth,dataLims,prefix,outD
         profilesData(i1:i2,:) = WaterProfiles(m).(measure);
     end
     nProfiles = size(profilesData,1);
-    profileMean = mean(profilesData,'omitnan');
-    profileStd = std(profilesData,'omitnan');
-    profileDepths = WaterProfiles(m).depth;
+    profileMean = mean(profilesData, 'omitnan');
+    profilePerc = prctile(profilesData,[5 50 95])';
+    profileDepths = WaterProfiles(m).depth';
     isValid = ~isnan(profileMean);
+    profilePerc = profilePerc(isValid,:);
     profileMean = profileMean(isValid);
-    profileStd = profileStd(isValid);
     profileDepths = profileDepths(isValid);
-    profileTop = profileMean + profileStd;
-    profileBot = profileMean - profileStd;
     
     % Title Strings
-    mainTitle = sprintf('\\bf\\fontsize{12}%s',strrep(prefix,'_','\_'));
-    subTitle = sprintf('\\rm\\fontsize{10}%s, %0.0f km^2, %d profiles',...
+    mainTitle = sprintf('\\bf\\fontsize{15}%s',strrep(prefix,'_','\_'));
+    subTitle = sprintf('\\rm\\fontsize{13}%s, %0.0f km^2, %d profiles',...
         upperFirst(period),gridArea,nProfiles);
     
     % Create Figure
     hfig = figure;
     hold on  
-    fill([profileBot,fliplr(profileTop)],...
-        [profileDepths,fliplr(profileDepths)],'b','EdgeColor','none',...
+    fill([profilePerc(:,1); flipud(profilePerc(:,3))],...
+        [profileDepths; flipud(profileDepths)],'b','EdgeColor','none',...
         'FaceAlpha',0.2);
     plot(profileMean,profileDepths,'LineWidth',2,'Color','b');
     set(gca,'XAxisLocation','top','YAxisLocation','left','YDir','reverse');
     box on
     grid on
     axis([dataLims 0 maxDepth])
-    pbaspect([1 2 1])
-    xlabel(sprintf('\\fontsize{10}\\bf%s \\rm[%s]',upperFirst(measure),...
-        measureUnit))
-    ylabel('\fontsize{10}\bfDepth \rm[m]')
+    pbaspect([1 1.5 1])
+    xlabel(sprintf('\\bf%s \\rm[%s]',upperFirst(measure),...
+        measureUnit), 'FontSize', 15)
+    ylabel('\bfDepth \rm[m]', 'FontSize', 15)
+    set(gca,'FontSize',15)
     set(gcf,'units','normalized','outerposition',[0 0.05 1 0.95])
     title({mainTitle;subTitle;''})
-    legend({'Std','Avg'},'Location','NorthEast')
+    legend({'Mean','5-95^{th} percentile'},'Location','NorthEast','FontSize',13)
     xticks = get(gca,'XTick');
     xlim([min(xticks) max(xticks)]) % adjust x limits
     fileName = sprintf('%s_%sProfiles_%s_%0.0fkm2',strrep(prefix,' ',''),...
@@ -92,7 +91,6 @@ function hfig = plotProfiles(WaterProfiles,measure,maxDepth,dataLims,prefix,outD
     filePath = fullfile(outDir,fileName);
     savefig(filePath)
     print(filePath,'-dpng','-r250')
-    close(gcf)
 end
 
 function y = upperFirst(x)

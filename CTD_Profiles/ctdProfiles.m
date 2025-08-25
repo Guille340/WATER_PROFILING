@@ -19,6 +19,7 @@ subDir_depthGrid = 'Other\Bathymetry\Depth_Grid';
 subDir_depthProfiles = 'Other\Bathymetry\Depth_Profiles';
 subDir_ctdGrid = 'Other\CTD\CTD_Grid';
 subDir_ctdProfiles = 'Other\CTD\CTD_Profiles';
+subDir_waterProfiles = 'Other\CTD\Water_Profiles';
 subDir_gridManipulation = 'Other\Grid_Manipulation';
 subDir_gridFiltering = 'Other\Grid_Filtering';
 subDir_distanceBearing = 'Other\Distance_Bearing';
@@ -43,9 +44,15 @@ CtdProfiles_temp = getCtdProfiles(fileDir_temp,startPoints,endPoints,...
 CtdProfiles_salt = getCtdProfiles(fileDir_salt,startPoints,endPoints,...
     rres,'salinity',period,'InterpMethod','nearest');
 WaterProfiles = getWaterProfiles(CtdProfiles_temp,CtdProfiles_salt);
-% plotCtdProfiles(CtdProfiles_temp,'Prefix',prefix,'FileDir',fileDir_temp);
-plotWaterProfiles(WaterProfiles,'temperature','Prefix',prefix);
-plotWaterProfiles(WaterProfiles,'salinity','Prefix',prefix);
-plotWaterProfiles(WaterProfiles,'soundspeed','Prefix',prefix);
-plotWaterProfiles(WaterProfiles,'density','Prefix',prefix);
-plotWaterProfiles(WaterProfiles,'absorption','Prefix',prefix);
+
+% Plotting
+plotWaterProfiles(WaterProfiles,'temperature','Prefix',prefix,...
+    'OutputDir', outDir);
+plotWaterProfiles(WaterProfiles,'salinity','Prefix',prefix,...
+    'OutputDir', outDir);
+plotWaterProfiles(WaterProfiles,'soundspeed','Prefix',prefix,...
+    'OutputDir', outDir);
+plotWaterProfiles(WaterProfiles,'density','Prefix',prefix,...
+    'OutputDir', outDir);
+plotWaterProfiles(WaterProfiles,'absorption','Prefix',prefix,...
+    'OutputDir', outDir);

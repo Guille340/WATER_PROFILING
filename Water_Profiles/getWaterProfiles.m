@@ -19,6 +19,7 @@ function WaterProfiles = getWaterProfiles(TempProfiles,SaltProfiles,varargin)
     nFreq = length(f0_khz);
     
     % Compute Sound Speed, Density, and Absorption
+    WaterProfiles(1) = initialiseWaterProfile();
     nTransects = length(TempProfiles);
     for m = 1:nTransects
         % Depth, Temperature, and Salinity (matrices)

@@ -96,16 +96,16 @@ function [x,y,z,t,Q] = getCtdGrid(gridLims,measure,period,fileDir)
     nFiles = numel(fileNames);
     Info = initialiseWoaInfo();
     for m = 1:nFiles
-        if isCtdFile(filePaths{m})
+%         if isCtdFile(filePaths{m}) % PROVISIONALLY REMOVED - CHECK !!!!
             Info(m) = woaInfo(filePaths{m});
-        end
+%         end
     end
 
     % WOA Version and Grid Resolution
     woaVer = unique([Info.version]);
     gridRes = unique([Info.lonResolution]); % lonResolution = latResolution
-    isResUnique = length(gridRes) == 1;
-    isVerUnique = length(woaVer) == 1;
+    isResUnique = isscalar(gridRes);
+    isVerUnique = isscalar(woaVer);
 
     % Error control
     if ~isVerUnique
@@ -116,7 +116,7 @@ function [x,y,z,t,Q] = getCtdGrid(gridLims,measure,period,fileDir)
         error(['The NetCDF files in FILEDIR for MEASURE = ''%s'' have '...
             'different grid resolutions.'],measure)
     end
-    if length(Info) == 1 && isempty(Info(1).version)
+    if isscalar(Info) && isempty(Info(1).version)
         error(['No valid NetCDF files could be found in FILEDIR for '...
             'MEASURE = ''%s''.'],measure)
     end
@@ -131,7 +131,7 @@ function [x,y,z,t,Q] = getCtdGrid(gridLims,measure,period,fileDir)
     % Get CTD based on WOA Version
     if woaVer == 2009
         [x,y,z,t,Q] = getCtdGrid2009(gridLims,measure,period,Info,filePaths);
-    else % woaVer == [2013, 2018]
+    else % woaVer == [2013, 2018, 2023]
         [x,y,z,t,Q] = getCtdGrid2018(gridLims,measure,period,Info,filePaths);
     end   
 end

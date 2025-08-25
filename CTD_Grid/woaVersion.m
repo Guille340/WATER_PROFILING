@@ -33,8 +33,8 @@ finfo = ncinfo(filePath);
 
 % Extract WOA Version
 woa_verstrs = {'world ocean atlas 09','world ocean atlas 2013',...
-    'world ocean atlas 2018'};
-woa_vernums = [2009, 2013, 2018];
+    'world ocean atlas 2018', 'world ocean atlas 2023'};
+woa_vernums = [2009, 2013, 2018, 2023];
 iTitle = strcmpi({finfo.Attributes.Name},'title');
 fileTitle = lower(finfo.Attributes(iTitle).Value);
 nVersions = length(woa_verstrs);
