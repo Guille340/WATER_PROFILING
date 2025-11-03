@@ -96,9 +96,9 @@ function [x,y,z,t,Q] = getCtdGrid(gridLims,measure,period,fileDir)
     nFiles = numel(fileNames);
     Info = initialiseWoaInfo();
     for m = 1:nFiles
-%         if isCtdFile(filePaths{m}) % PROVISIONALLY REMOVED - CHECK !!!!
+        if isCtdFile(filePaths{m})
             Info(m) = woaInfo(filePaths{m});
-%         end
+        end
     end
 
     % WOA Version and Grid Resolution
