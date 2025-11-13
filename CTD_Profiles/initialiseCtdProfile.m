@@ -10,28 +10,15 @@
 %  - None
 %
 %  OUTPUT VARIABLES
-%  - CtdProfile: one-element CTD profile structure with the fields   
-%    # longitude: vector of longitudes for the points in the transect [deg]
-%    # latitude: vector of latitudes for the points in the transect [deg]
+%  - CtdProfile: one-element CTD profile structure with the fields
+%    # bearing: geographic angle of the transect (0 = North, 90 = East).
 %    # range: vector of distances between each point in the transect and
 %      the start of the transect [m]
-%    # bearing: geographic angle of the transect (0 = North, 90 = East).
 %    # depth: vector of depths (common to all transect points) [m]
 %    # data: array of dimensions [LENGTH(DEPTH),NPOINTSINTRANSECT] containing
 %      the temperature/salinity data for each depth and point in a transect.
 %    # measure: type of data ('temperature' or 'salinity')
-%    # period: period identifier (0 = year, 1-12 = jan to dec, 13-16 = winter
-%      to fall). It may contain more than one value (e.g. for winter period
-%      we can have PERIOD = 13 or PERIOD = [1, 2, 3] if obtained from 
-%      individual monthly files).
-%    # startPoint: two-element vector containing the latitude and longitude
-%      of the start point of the transect [deg]
-%    # endPoint: two-element vector containing the latitude and longitude
-%      of the end point of the transect [deg]
-%    # maxRange: length of the transect [m]
-%    # rangeStep: distance between consecutive points in a transect [m]
-%    # interpMethod: grid interpolation method ('nearest' or 'linear').
-%     
+%    
 %  FUNCTION DEPENDENCIES
 %  - None
 %
@@ -41,6 +28,13 @@
 %  FUNCTION CALLS
 %  1. CtdProfile = initialiseCtdProfile()
    
+%  VERSION 2.0
+%  Author: Guillermo Jimenez Arranz
+%  Date: 11 Nov 2025
+%  - Removed unnecessary fields in CtdProfile structure (removed latitude,
+%    longitude, period, startPoint, endPoint, maxRange, rangeStep, and
+%    interpMethod).
+%
 %  VERSION 1.0
 %  Guillermo Jimenez Arranz
 %  email: gjarranz@gmail.com
@@ -48,7 +42,12 @@
 
 function CtdProfile = initialiseCtdProfile()
 
-CtdProfile = struct('longitude',[],'latitude',[],'range',[],...
-    'bearing',[],'depth',[],'data',[],'measure',[],'period',[],...
-    'startPoint',[],'endPoint',[],'maxRange',[],'rangeStep',[],...
-    'interpMethod',[]);
+CtdProfile = struct(...
+    'latitude', [], ...
+    'longitude', [], ...
+    'bearing', [], ...
+    'range', [], ...
+    'depth', [], ...
+    'temperature', [], ...
+    'salinity', [], ...
+    'period', []);

@@ -1,32 +1,32 @@
-function WaterProfiles = getWaterProfiles(TempProfiles,SaltProfiles,varargin)
+function HapProfiles = getHapProfiles(CtdProfiles, varargin)
     % Check Number of Input Arguments
-    narginchk(2,8)
-    nVarargin = nargin - 2;
+    narginchk(1,7)
+    nVarargin = nargin - 1;
     if rem(nVarargin,2)
         error('Property and value input arguments must come in pairs')
     end
     
     % Input and Error Control
-    [speForm,denForm,absForm] = getWaterProfiles_InputControl(...
-        TempProfiles,SaltProfiles,varargin);
+    [speForm,denForm,absForm] = getHapProfiles_InputControl(...
+        CtdProfiles,varargin);
     
     % Variables
     HZ_TO_KHZ = 1e-3;
     MS_TO_KMS = 1e-3;
-    lat = mean([TempProfiles.latitude],'all');
     ph = 8; % fixed acidity
     f0_khz = 10*2.^(1/3*(1:40))' * HZ_TO_KHZ; % frequency vector [kHz]
     nFreq = length(f0_khz);
+    latitude = mean([CtdProfiles.latitude],'all');
     
     % Compute Sound Speed, Density, and Absorption
-    WaterProfiles(1) = initialiseWaterProfile();
-    nTransects = length(TempProfiles);
+    HapProfiles(1) = initialiseHapProfile();
+    nTransects = length(CtdProfiles);
     for m = 1:nTransects
         % Depth, Temperature, and Salinity (matrices)
-        z = repmat(TempProfiles(m).depth,size(TempProfiles(m).data,1),1);
-        t = TempProfiles(m).data;
-        s = SaltProfiles(m).data;
-        p = seawaterDepth2Pressure_LeroyParthiot1998(z,lat,0);
+        z = repmat(CtdProfiles(m).depth,size(CtdProfiles(m).temperature,1),1);
+        t = CtdProfiles(m).temperature;
+        s = CtdProfiles(m).salinity;
+        p = seawaterDepth2Pressure_LeroyParthiot1998(z,latitude,0);
         f_khz = permute(repmat(f0_khz,[1, size(t)]),[2 3 1]);
         
         % Sound Speed
@@ -35,7 +35,7 @@ function WaterProfiles = getWaterProfiles(TempProfiles,SaltProfiles,varargin)
                 c_ms = seawaterSoundSpeed_ChenMillero1977(t,s,p);
 
             case 'Coppens1980'
-                c_ms = seawaterSoundSpeed_Coppens1980(t,s,z,lat);
+                c_ms = seawaterSoundSpeed_Coppens1980(t,s,z,latitude);
                 
             case 'DelGrosso1974'
                 c_ms = seawaterSoundSpeed_DelGrosso1974(t,s,p);
@@ -50,10 +50,10 @@ function WaterProfiles = getWaterProfiles(TempProfiles,SaltProfiles,varargin)
                 c_ms = seawaterSoundSpeed_Kinsler2000(t,s,p);
                 
             case 'Leroy1969'
-                c_ms = seawaterSoundSpeed_Leroy1969(t,s,z,lat);
+                c_ms = seawaterSoundSpeed_Leroy1969(t,s,z,latitude);
                 
             case 'Leroy2008'
-                c_ms = seawaterSoundSpeed_Leroy2008(t,s,z,lat);
+                c_ms = seawaterSoundSpeed_Leroy2008(t,s,z,latitude);
                 
             case 'Lovett1978'
                 c_ms = seawaterSoundSpeed_Lovett1978(t,s,p);
@@ -99,29 +99,20 @@ function WaterProfiles = getWaterProfiles(TempProfiles,SaltProfiles,varargin)
         alpha = mean(alpha_dblam,3) + std(alpha_dblam,[],3); % mean over f
         
         % Populate Profiles Structure
-        WaterProfiles(m).longitude = TempProfiles(m).longitude;
-        WaterProfiles(m).latitude = TempProfiles(m).latitude;
-        WaterProfiles(m).range = TempProfiles(m).range;
-        WaterProfiles(m).bearing = TempProfiles(m).bearing;
-        WaterProfiles(m).depth = TempProfiles(m).depth;
-        WaterProfiles(m).temperature = TempProfiles(m).data;
-        WaterProfiles(m).salinity = SaltProfiles(m).data;
-        WaterProfiles(m).soundspeed = c_ms;
-        WaterProfiles(m).density = rho_kgm3;
-        WaterProfiles(m).absorption = alpha;
-        WaterProfiles(m).period = TempProfiles(m).period;
-        WaterProfiles(m).startPoint = TempProfiles(m).startPoint;
-        WaterProfiles(m).endPoint = TempProfiles(m).endPoint;
-        WaterProfiles(m).maxRange = TempProfiles(m).maxRange;
-        WaterProfiles(m).rangeStep = TempProfiles(m).rangeStep;
-        WaterProfiles(m).soundSpeedFormula = speForm;
-        WaterProfiles(m).densityFormula = denForm;
-        WaterProfiles(m).absorptionFormula = absForm;
+        HapProfiles(m).latitude = CtdProfiles(m).latitude;
+        HapProfiles(m).longitude = CtdProfiles(m).longitude;
+        HapProfiles(m).bearing = CtdProfiles(m).bearing;
+        HapProfiles(m).range = CtdProfiles(m).range;
+        HapProfiles(m).depth = CtdProfiles(m).depth;
+        HapProfiles(m).period = CtdProfiles(m).period;
+        HapProfiles(m).soundspeed = c_ms;
+        HapProfiles(m).density = rho_kgm3;
+        HapProfiles(m).absorption = alpha;
     end
 end
 
-function [speForm,denForm,absForm] = getWaterProfiles_InputControl(...
-    TempProfiles,SaltProfiles,varargin)
+function [speForm,denForm,absForm] = getHapProfiles_InputControl(...
+    CtdProfiles, varargin)
 
     % Initialise Default Parameters
     speForm = 'Mackenzie1981';
@@ -150,19 +141,8 @@ function [speForm,denForm,absForm] = getWaterProfiles_InputControl(...
     end
     
     % Error control (general)
-    if isCtdProfile(TempProfiles)
-        if ~strcmp(TempProfiles(1).measure,'temperature')
-            error('TEMPPROFILES is not a temperature CTD profile structure')
-        end
-    else
-        error('TEMPPROFILES is not a valid CTD profile structure')
-    end
-    if isCtdProfile(SaltProfiles)
-        if ~strcmp(SaltProfiles(1).measure,'salinity')
-            error('SALTPROFILES is not a salinity CTD profile structure')
-        end
-    else
-        error('SALTPROFILES is not a valid CTD profile structure')
+    if ~isCtdProfile(CtdProfiles)
+        error('CTDPROFILES is not a valid CTD profile structure')
     end
     
     % Error control (variable input arguments)
@@ -183,41 +163,4 @@ function [speForm,denForm,absForm] = getWaterProfiles_InputControl(...
         error('ABSORPTIONFORMULA is not a valid character string')
     end
     
-    % Verify compatibility of TEMPPROFILES and SALTPROFILES structures
-    if length(TempProfiles) == length(SaltProfiles)
-        for m = 1:length(TempProfiles)
-            isEqual_lon = isequal(TempProfiles(m).longitude,...
-                SaltProfiles(m).longitude);
-            isEqual_lat = isequal(TempProfiles(m).latitude,...
-                SaltProfiles(m).latitude);
-            isEqual_range = isequal(TempProfiles(m).range,...
-                SaltProfiles(m).range);
-            isEqual_bearing = isequal(TempProfiles(m).bearing,...
-                SaltProfiles(m).bearing);
-            isEqual_depth = isequal(TempProfiles(m).depth,...
-                SaltProfiles(m).depth);
-            isEqual_dataSize = isequal(size(TempProfiles(m).data),...
-                size(SaltProfiles(m).data));
-            isEqual_period = isequal(size(TempProfiles(m).data),...
-                size(SaltProfiles(m).data));
-            isEqual_startPoint = isequal(TempProfiles(m).startPoint,...
-                SaltProfiles(m).startPoint);
-            isEqual_endPoint = isequal(TempProfiles(m).endPoint,...
-                SaltProfiles(m).endPoint);
-            isEqual_maxRange = isequal(TempProfiles(m).maxRange,...
-                SaltProfiles(m).maxRange);
-            isEqual_rangeStep = isequal(TempProfiles(m).rangeStep,...
-                SaltProfiles(m).rangeStep);
-            isEqual_Profile(m) = isEqual_lon && isEqual_lat ...
-                && isEqual_range && isEqual_bearing && isEqual_depth ...
-                && isEqual_dataSize && isEqual_period ...
-                && isEqual_startPoint && isEqual_endPoint ...
-                && isEqual_maxRange && isEqual_rangeStep;
-        end
-    else
-        isEqual_Profile = false;
-    end
-    if ~all(isEqual_Profile)
-       error('TEMPPROFILES and SALTPROFILES structures are not compatible.') 
-    end
 end

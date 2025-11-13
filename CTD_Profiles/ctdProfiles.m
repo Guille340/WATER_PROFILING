@@ -6,53 +6,54 @@ lat = 53.9663; % Hornsea 2 (phase 2)
 lon = 1.5471; % Hornsea 2 (phase 2)
 period = 'spring';
 prefix = 'Hornsea 2 Phase 2';
+gridDepth = 10; % depth for the CTD grid (m)
+gridLims = [-1 0 -1 0];
 
 % Input (directories and files)
-mainDir = ['D:\POST-DOC BATH UNI\Work\01 Existing and Planned Infrastructure\'...
-    'MATLAB']; % directory of data and MATLAB libraries
-subDir_temp = 'Data\WOD (Temperature, 0.25deg, Monthly)';
-subDir_salt = 'Data\WOD (Salinity, 0.25deg, Monthly)';
-outDir = fullfile(pwd,'CtdProfiles');
+tempDir = 'C:\Program Files\CMST Software\AcTUP v2.2L\AcTUP\Databases\CTD\Temperature (0.25 deg)';
+saltDir = 'C:\Program Files\CMST Software\AcTUP v2.2L\AcTUP\Databases\CTD\Salinity (0.25 deg)';
 
-% Add Libraries
-subDir_depthGrid = 'Other\Bathymetry\Depth_Grid';
-subDir_depthProfiles = 'Other\Bathymetry\Depth_Profiles';
-subDir_ctdGrid = 'Other\CTD\CTD_Grid';
-subDir_ctdProfiles = 'Other\CTD\CTD_Profiles';
-subDir_waterProfiles = 'Other\CTD\Water_Profiles';
-subDir_gridManipulation = 'Other\Grid_Manipulation';
-subDir_gridFiltering = 'Other\Grid_Filtering';
-subDir_distanceBearing = 'Other\Distance_Bearing';
-subDir_seawaterProperties = 'Other\Seawater_Properties';
-addpath(genpath(fullfile(mainDir,subDir_depthGrid)))
-addpath(genpath(fullfile(mainDir,subDir_depthProfiles)))
-addpath(genpath(fullfile(mainDir,subDir_ctdGrid)))
-addpath(genpath(fullfile(mainDir,subDir_ctdProfiles)))
-addpath(genpath(fullfile(mainDir,subDir_gridManipulation)))
-addpath(genpath(fullfile(mainDir,subDir_gridFiltering)))
-addpath(genpath(fullfile(mainDir,subDir_distanceBearing)))
-addpath(genpath(fullfile(mainDir,subDir_seawaterProperties)))
+% Input (libraries)
+libDir = 'C:\Program Files\CMST Software\AcTUP v2.2L\AcTUP\Source\Libs\';
+subDir_depthGrid = 'Bathymetry\Depth_Grid';
+subDir_depthProfiles = 'Bathymetry\Depth_Profiles';
+subDir_ctdGrid = 'CTD\CTD_Grid';
+subDir_ctdProfiles = 'CTD\CTD_Profiles';
+subDir_gridManipulation = 'Grid_Manipulation';
+subDir_gridFiltering = 'Grid_Filtering';
+subDir_distanceBearing = 'Distance_Bearing';
+subDir_seawaterProperties = 'Seawater_Properties';
 
-% Directories
-fileDir_temp = fullfile(mainDir,subDir_temp);
-fileDir_salt = fullfile(mainDir,subDir_salt);
+% Add libraries
+addpath(genpath(fullfile(libDir,subDir_depthGrid)))
+addpath(genpath(fullfile(libDir,subDir_depthProfiles)))
+addpath(genpath(fullfile(libDir,subDir_ctdGrid)))
+addpath(genpath(fullfile(libDir,subDir_ctdProfiles)))
+addpath(genpath(fullfile(libDir,subDir_gridManipulation)))
+addpath(genpath(fullfile(libDir,subDir_gridFiltering)))
+addpath(genpath(fullfile(libDir,subDir_distanceBearing)))
+addpath(genpath(fullfile(libDir,subDir_seawaterProperties)))
+
+% Create output directory
+parentDir = fileparts(mfilename('fullpath'));
+outDir = fullfile(parentDir, 'Figures');
+[~,~] = mkdir(outDir);
 
 % Processing
 [startPoints,endPoints] = getTransects(lat,lon,angles,rmax);
-CtdProfiles_temp = getCtdProfiles(fileDir_temp,startPoints,endPoints,...
-    rres,'temperature',period,'InterpMethod','nearest');
-CtdProfiles_salt = getCtdProfiles(fileDir_salt,startPoints,endPoints,...
-    rres,'salinity',period,'InterpMethod','nearest');
-WaterProfiles = getWaterProfiles(CtdProfiles_temp,CtdProfiles_salt);
+CtdProfiles = getCtdProfiles(tempDir, saltDir, startPoints, endPoints,...
+    rres, period, 'InterpMethod','nearest');
 
-% Plotting
-plotWaterProfiles(WaterProfiles,'temperature','Prefix',prefix,...
+% Plotting (grids)
+plotCtdGrid(CtdProfiles, 'temperature', tempDir, 'Prefix', prefix,...
+    'OutputDir', outDir, 'GridDepth', gridDepth, 'Transects', true);
+plotCtdGrid(CtdProfiles, 'salinity', saltDir, 'Prefix', prefix,...
+    'OutputDir', outDir, 'GridDepth', gridDepth, 'Transects', true);
+
+% Plotting (profiles)
+plotHapProfiles(HapProfiles, 'soundspeed', 'Prefix', prefix,...
     'OutputDir', outDir);
-plotWaterProfiles(WaterProfiles,'salinity','Prefix',prefix,...
+plotHapProfiles(HapProfiles, 'density', 'Prefix', prefix,...
     'OutputDir', outDir);
-plotWaterProfiles(WaterProfiles,'soundspeed','Prefix',prefix,...
-    'OutputDir', outDir);
-plotWaterProfiles(WaterProfiles,'density','Prefix',prefix,...
-    'OutputDir', outDir);
-plotWaterProfiles(WaterProfiles,'absorption','Prefix',prefix,...
+plotHapProfiles(HapProfiles, 'absorption', 'Prefix', prefix,...
     'OutputDir', outDir);

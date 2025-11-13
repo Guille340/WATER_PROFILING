@@ -68,10 +68,18 @@
 %
 %  See also initialiseCtdProfile
    
+%  VERSION 3.0
+%  Author: Guillermo Jimenez Arranz
+%  Date: 11 Nov 2025
+%  - Removed unnecessary fields in CtdProfiles structure (removed latitude,
+%    longitude, period, startPoint, endPoint, maxRange, rangeStep, and
+%    interpMethod).
+%  - Included both temperature and salinity in the profiles, instead of
+%    having to select one.
+%
 %  VERSION 2.0
 %  Author: Guillermo Jimenez Arranz
 %  Date: 17 Apr 2023
-%  Updates
 %  - Added call to getCtdGrid to obtain a CTD grid that encloses the transects, 
 %    instead to accepting the grid [x,y,Q] as input. 
 %  - Added function isWithinBounds to simplify the code that verifies
@@ -84,8 +92,8 @@
 %  email: gjarranz@gmail.com
 %  13 Apr 2023
 
-function CtdProfiles = getCtdProfiles(fileDir, startPoints, endPoints,...
-    rangeStep, measure, period, varargin)
+function CtdProfiles = getCtdProfiles(tempDir, saltDir, startPoints, endPoints,...
+    rangeStep, period, varargin)
 
     % Check Number of Input Arguments
     narginchk(6,14)
@@ -96,19 +104,22 @@ function CtdProfiles = getCtdProfiles(fileDir, startPoints, endPoints,...
 
     % Input and Error Control
     [interpMethod, cutoffType, windowType, prec] = ...
-        getCtdProfiles_InputControl(fileDir,startPoints,endPoints,...
-        rangeStep,measure,period,varargin);
+        getCtdProfiles_InputControl(tempDir,saltDir,startPoints,endPoints,...
+        rangeStep,period,varargin);
     
     % Extract Boundary Limits for the Set of Bathymetry Transects
     [minLon,maxLon,minLat,maxLat] = boundaries(...
         [startPoints(:,2); endPoints(:,2)],[startPoints(:,1); endPoints(:,1)]);
 
     % Extract CTD Data
-    [x,y,z,~,Q] = getCtdGrid([minLon maxLon minLat maxLat],measure,...
-        period,fileDir);
+    [x,y,z,~,Qt] = getCtdGrid([minLon maxLon minLat maxLat],'temperature',...
+        period,tempDir);
+    [~,~,~,~,Qs] = getCtdGrid([minLon maxLon minLat maxLat],'salinity',...
+        period,saltDir);
 
     % Convert Depth to Float if Integer
-    if isa(Q,'integer'), Q = single(Q); end
+    if isa(Qt,'integer'), Qt = single(Qt); end
+    if isa(Qs,'integer'), Qs = single(Qs); end
 
     % Definitions
     soulat = startPoints(:,1); % source latitudes vector [nTransects,1] [deg]
@@ -136,8 +147,11 @@ function CtdProfiles = getCtdProfiles(fileDir, startPoints, endPoints,...
     % Generate filtered grid
     nDepths = length(z);
     if strcmp(interpMethod,'linear')
-        for m = 1:nDepths
-            [X,Y,Q(:,:,m)] = filterGrid(X,Y,Q(:,:,m),rangeStep,...
+        for q = 1:nDepths
+            [X,Y,Qt(:,:,q)] = filterGrid(X,Y,Qt(:,:,q),rangeStep,...
+                'CutoffType',cutoffType,'WindowType',windowType,...
+                'Precision',prec);
+            [X,Y,Qs(:,:,q)] = filterGrid(X,Y,Qs(:,:,q),rangeStep,...
                 'CutoffType',cutoffType,'WindowType',windowType,...
                 'Precision',prec);
         end  
@@ -147,39 +161,38 @@ function CtdProfiles = getCtdProfiles(fileDir, startPoints, endPoints,...
     CtdProfiles(1) = initialiseCtdProfile();
 
     % Generate bathymetry transects (lines of query points);
-    for k = 1:nTransects
-        rangesInTransect = (0:rangeStep:maxRanges(k))'; 
-        [yp0,xp0,~] = vincentyDirect(soulat(k),soulon(k),bearing1(k),...
+    for m = 1:nTransects
+        rangesInTransect = (0:rangeStep:maxRanges(m))'; 
+        [yp0,xp0,~] = vincentyDirect(soulat(m),soulon(m),bearing1(m),...
             rangesInTransect,'warning',false);
 
         % Calculate Temperature/Salinity Profiles per Point
         nPoints = length(xp0);
-        ctdData = zeros(nPoints,nDepths);
+        tempData = zeros(nPoints,nDepths);
+        saltData = zeros(nPoints,nDepths);
         for q = 1:nDepths
-            ctdData(:,q) = interp2(X,Y,Q(:,:,q),xp0,yp0,interpMethod);
+            tempData(:,q) = interp2(X,Y,Qt(:,:,q),xp0,yp0,interpMethod);
+            saltData(:,q) = interp2(X,Y,Qs(:,:,q),xp0,yp0,interpMethod);
         end
-        ctdData(ctdData > 1e2) = NaN; % remove values below seabed
+        tempData(tempData > 1e2) = NaN; % remove values below seabed
+        saltData(saltData > 1e2) = NaN; % remove values below seabed
 
         % Populate Profiles Structure
-        CtdProfiles(k).longitude = xp0; % geodetic horizontal positions in transect k
-        CtdProfiles(k).latitude = yp0; % geodetic vertical positions in transect k
-        CtdProfiles(k).range = rangesInTransect; % distances in transect k [P(k),1]
-        CtdProfiles(k).bearing = below360(round(bearing1(k),3),'deg+');
-        CtdProfiles(k).depth = z;
-        CtdProfiles(k).data = ctdData;
-        CtdProfiles(k).measure = measure;
-        CtdProfiles(k).period = period;
-        CtdProfiles(k).startPoint = single([yp0(1), xp0(1)]);
-        CtdProfiles(k).endPoint = single([yp0(end), xp0(end)]);
-        CtdProfiles(k).maxRange = maxRanges(k);
-        CtdProfiles(k).rangeStep = rangeStep;
-        CtdProfiles(k).interpMethod = interpMethod;
+        CtdProfiles(m).latitude = soulat(m);
+        CtdProfiles(m).longitude = soulon(m);
+        CtdProfiles(m).bearing = below360(round(bearing1(m),3),'deg+');
+        CtdProfiles(m).range = rangesInTransect; % distances in transect m [P(m),1]
+        CtdProfiles(m).depth = z;
+        CtdProfiles(m).temperature = tempData;
+        CtdProfiles(m).salinity = saltData;
+        CtdProfiles(m).period = period;
+
     end
 end
 
 function [interpMethod, cutoffType, windowType, prec] = ...
-    getCtdProfiles_InputControl(fileDir,startPoints,endPoints,...
-    rangeStep,measure,period,varargin)
+    getCtdProfiles_InputControl(tempDir,saltDir,startPoints,endPoints,...
+    rangeStep,period,varargin)
 
     % Initialise Default Parameters
     interpMethod = 'nearest';
@@ -241,8 +254,11 @@ function [interpMethod, cutoffType, windowType, prec] = ...
     end
 
     % Error control (general)
-    if ~ischar(fileDir) || ~isfolder(fileDir)
-        error('FILEDIR is not a valid directory') 
+    if ~ischar(tempDir) || ~isfolder(tempDir)
+        error('TEMPDIR is not a valid directory') 
+    end
+    if ~ischar(saltDir) || ~isfolder(saltDir)
+        error('SALTDIR is not a valid directory') 
     end
     if ~isnumeric(startPoints) || ~isnumeric(endPoints) ...
             || ~isequal(size(startPoints),size(endPoints)) ...
@@ -253,13 +269,10 @@ function [interpMethod, cutoffType, windowType, prec] = ...
     if ~isscalar(rangeStep) || ~isnumeric(rangeStep) || rangeStep <= 0
         error('RANGESTEP must be a positive scalar')
     end
-    if ~any(strcmp(measure,{'temperature','salinity'}))
-        error('MEASURE is not a valid string (''temperature'' or ''salinity''')
-    end
     validPeriods = {'year','january','february','march','april','may',...
         'june','july','august','september','october','november','december',...
         'winter','spring','summer','fall'};
-    if ~any(strcmp(period,validPeriods))
+    if ~ischar(period) || ~any(strcmp(period,validPeriods))
         error('PERIOD is not a valid string.')
     end
 end

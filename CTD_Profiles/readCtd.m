@@ -9,13 +9,13 @@
 % - filePath: absolute path of the CTD file, including extension (.ctd).
 %
 % OUTPUT ARGUMENTS
-% - r: vector of environment ranges in m.
+% - r: vector of ranges in m.
 % - t: cell array of depth-dependent temperature profiles. Each cell 
-%   element corresponds to one environment range.
+%   element corresponds to one range point.
 % - s: cell array of depth-dependent salinity profiles. Each cell 
-%   element corresponds to one environment range. 
+%   element corresponds to one range point. 
 % - z: cell array of depth vectors (positive). Each element corresponds 
-%   to one environment range.
+%   to one range point.
 % - fstatus: reading status of the file.
 %   ¬ -1: the file could not be read.
 %   ¬  0: the file could be read but the format of the CTD file is incorrect.
@@ -25,12 +25,12 @@
 % 
 % ### Format ###
 %
-% <ENVRANGE_(1)> <NDEPTHS_(1)>
+% <RANGE_(1)> <NDEPTHS_(1)>
 % <DEPTH_(1)> <TEMPERATURE_(1)> <SALINITY_(1)>
 % <DEPTH_(2)> <TEMPERATURE_(2)> <SALINITY_(2)>
 % … [repeat for each depth for the current environment]
 % <DEPTH_(<NDEPTHS_(1))> <TEMPERATURE_(NDEPTHS_(1))> <SALINITY_(NDEPTHS_(1))>
-% <ENVRANGE_(2)> <NDEPTHS_(2)>
+% <RANGE_(2)> <NDEPTHS_(2)>
 % <DEPTH_(1)> <TEMPERATURE_(1)> <SALINITY_(1)>
 % <DEPTH_(2)> <TEMPERATURE_(2)> <SALINITY_(2)>
 % … [repeat for each depth for the current environment]
@@ -38,20 +38,20 @@
 % 
 % … [repeat for each environment]
 % 
-% <ENVRANGE_(NENVS)> <NDEPTHS_(NENVS)>
+% <RANGE_(NRANGES)> <NDEPTHS_(NRANGES)>
 % <DEPTH_(1)> <TEMPERATURE_(1)> <SALINITY_(1)>
 % <DEPTH_(2)> <TEMPERATURE_(2)> <SALINITY_(2)>
 % … [repeat for each depth for the current environment]
-% <DEPTH_(NDEPTHS_(NENVS))> <TEMPERATURE_(NDEPTHS_(NENVS))> <SALINITY_(NDEPTHS_(NENVS))>
+% <DEPTH_(NDEPTHS_(NRANGES))> <TEMPERATURE_(NDEPTHS_(NRANGES))> <SALINITY_(NDEPTHS_(NRANGES))>
 %
 % ### Explanation of Variables ###
 %
-% <ENVRANGE_(M)>: environment range of index M.
-% <NDEPTHS_(M)>: number of depths in current environment range of index M.
-% <DEPTH_(N)>: depth below water surface of index N in current environment.
-% <TEMPERATURE_(N)>: temperature at <DEPTH_(N)> in current environment.
-% <SALINITY_(N)>: salinity at <DEPTH_(N)> in current environment.
-% (NENVS): total number of environments in .ctd file.
+% <RANGE_(M)>: environment range of index M.
+% <NDEPTHS_(M)>: number of depths in current range of index M.
+% <DEPTH_(N)>: depth below water surface of index N in current range point.
+% <TEMPERATURE_(N)>: temperature at <DEPTH_(N)> in current range point.
+% <SALINITY_(N)>: salinity at <DEPTH_(N)> in current range point.
+% (NRANGES): total number of ranges in .ctd file.
 %
 % ### Example of .ctd Format ###
 %
@@ -66,13 +66,13 @@
 %     30 17.3 34.6	Line 9
 %     40 17.0 34.4	Line 10
 % 
-% Lines 1-4: environment 1 (range 0 m)
-% ~ Line 1: header of environment 1 (range 0 m, 3 depths)
-% ~ Lines 2-4: body of environment 1 (3 depths)
+% Lines 1-4: range point 1 (range 0 m)
+% ~ Line 1: header of range point 1 (range 0 m, 3 depths)
+% ~ Lines 2-4: body of range point 1 (3 depths)
 % 
-% Lines 5-10: environment 2 (range 100 m)
-% ~ Line 5: header of environment 2 (range 100 m, 5 depths)
-% ~ Lines 6-10: body of environment 2 (4 depths)
+% Lines 5-10: range point 2 (range 100 m)
+% ~ Line 5: header of range point 2 (range 100 m, 5 depths)
+% ~ Lines 6-10: body of range point 2 (4 depths)
 
 function [r, t, s, z, fstatus] = readCtd(filePath)
 
