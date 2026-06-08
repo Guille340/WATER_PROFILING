@@ -11,18 +11,33 @@
 %  - None
 %
 %  OUTPUT VARIABLES
-%  - HapProfile: one-element water profile structure with the fields
+%  - HapProfile (level 1): one-element hydroacoustic profile structure 
+%    with the fields
+%    # latitude: geographic latitude of source location (deg).
+%    # longitude: geographic longitude of source location (deg).
+%    # period: time period over which the CTD profiles are calculated.
+%      Valid options are 'yearly', 'summer', 'autumn', 'winter', 'fall', 
+%      'january', 'february', 'march', 'april', 'may', 'june', 'july',
+%      'august', 'september', 'october', 'november', 'december'.
 %    # bearing: geographic angle of the transect (0 = North, 90 = East).
-%    # range: vector of distances between each point in the transect and
-%      the start of the transect [m]
-%    # depth: vector of depths (common to all transect points) [m]
-%    # soundSpeed: array of dimensions [LENGTH(DEPTH),NPOINTSINTRANSECT] 
-%      containing the temperature for each depth and point in a transect [m/s]
-%    # density: array of dimensions [LENGTH(DEPTH),NPOINTSINTRANSECT] 
-%      containing the density for each depth and point in a transect [kg m-3]
-%    # absorption: array of dimensions [LENGTH(DEPTH),NPOINTSINTRANSECT] 
-%      containing the volume attenuation for each depth and point in a 
-%      transect [db/wavelength]
+%    # Slices: see below.
+%
+%  - Slices (level 2): multi-element structure containing the vertical 
+%    cross-section of the hydroacoustic profile at the specified bearing. 
+%    Each element corresponds to one range point. Its fields are:
+%    # range: horizontal distance from the source (m).
+%    # Layers: see below.
+%
+%  - Layers (level 3): one-element structure containing the hydroacoustic 
+%    profile at the specified range. It consists of fields:
+%    # name: layer name ('water' always).
+%    # isHalfSpace: TRUE if the layer is half space (TRUE always).
+%    # depth: vector of profile depths, referred to the air-water 
+%      interface (m).
+%    # soundspeed: vector of sound speeds at the specified depths (m s-1).
+%    # density: vector of densities at the specified depths (kg m-3).
+%    # absorption: vector of volume attenuations at the specified depths 
+%      (dB/wavelength).
 %     
 %  FUNCTION DEPENDENCIES
 %  - None
@@ -33,6 +48,11 @@
 %  FUNCTION CALLS
 %  1. WaterProfile = initialiseWaterProfile()
    
+%  VERSION 2.1
+%  Author: Guillermo Jimenez Arranz
+%  Date: 27 Nov 2025
+%  - Changed structure to include two substructures: Slices and Layers.
+%
 %  VERSION 1.0
 %  Guillermo Jimenez Arranz
 %  email: gjarranz@gmail.com
@@ -40,14 +60,21 @@
 
 function HapProfile = initialiseHapProfile()
 
+Layers = struct(...
+    'name', [], ...
+    'isHalfSpace', [], ...
+    'depth', [], ...
+    'soundspeed', [], ...
+    'density', [], ...
+    'absorption', []);
+
+Slices = struct(...
+    'range', [], ...
+    'Layers', Layers);
+
 HapProfile = struct(...
     'latitude', [], ...
     'longitude', [], ...
+    'period', [], ...
     'bearing', [], ...
-    'range', [],...
-    'depth', [],...
-    'period', [],...
-    'soundspeed', [],...
-    'density', [],...
-    'absorption', []);
-
+    'Slices', Slices);

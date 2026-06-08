@@ -17,8 +17,8 @@ saltDir = 'C:\Program Files\CMST Software\AcTUP v2.2L\AcTUP\Databases\CTD\Salini
 libDir = 'C:\Program Files\CMST Software\AcTUP v2.2L\AcTUP\Source\Libs\';
 subDir_depthGrid = 'Bathymetry\Depth_Grid';
 subDir_depthProfiles = 'Bathymetry\Depth_Profiles';
-subDir_ctdGrid = 'CTD\CTD_Grid';
-subDir_ctdProfiles = 'CTD\CTD_Profiles';
+subDir_ctdGrid = 'Water\CTD_Grid';
+subDir_ctdProfiles = 'Water\CTD_Profiles';
 subDir_gridManipulation = 'Grid_Manipulation';
 subDir_gridFiltering = 'Grid_Filtering';
 subDir_distanceBearing = 'Distance_Bearing';
@@ -51,9 +51,7 @@ plotCtdGrid(CtdProfiles, 'salinity', saltDir, 'Prefix', prefix,...
     'OutputDir', outDir, 'GridDepth', gridDepth, 'Transects', true);
 
 % Plotting (profiles)
-plotHapProfiles(HapProfiles, 'soundspeed', 'Prefix', prefix,...
+plotCtdProfiles(CtdProfiles, 'temperature', 'Prefix', prefix,...
     'OutputDir', outDir);
-plotHapProfiles(HapProfiles, 'density', 'Prefix', prefix,...
-    'OutputDir', outDir);
-plotHapProfiles(HapProfiles, 'absorption', 'Prefix', prefix,...
+plotCtdProfiles(CtdProfiles, 'salinity', 'Prefix', prefix,...
     'OutputDir', outDir);

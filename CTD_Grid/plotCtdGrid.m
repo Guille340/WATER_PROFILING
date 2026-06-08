@@ -33,13 +33,13 @@ function hfig = plotGrid(x,y,z,Q,CtdProfiles,measure,outDir,gridLims,gridDepth,p
 
     % Points in (lat,lon)
     nTransects = length(CtdProfiles);
-    nRanges = length(CtdProfiles(1).range); % ranges are the same for all transects
+    nRanges = length(CtdProfiles(1).Slices); % ranges are the same for all transects
     latitudes = nan(nTransects,nRanges);
     longitudes = nan(nTransects,nRanges);
     for m = 1:nTransects
+        r = [CtdProfiles(m).Slices.range];
         [latitudes(m,:),longitudes(m,:)] = vincentyDirect(CtdProfiles(m).latitude,...
-        CtdProfiles(m).longitude,CtdProfiles(m).bearing,CtdProfiles(m).range, ...
-        'Warning', false);
+            CtdProfiles(m).longitude, CtdProfiles(m).bearing, r,'Warning', false);
     end
     
     % Grid Area
@@ -210,9 +210,16 @@ function [outDir,gridLims,gridDepth,prefix,transects] = ...
         warning(['TRANSECTS must be a logical scalar, 0, or 1. ' ...
             'Transects will not be plotted (TRANSECTS = false).'])
     end
-    
+
     % Set Grid Depth
-    profileDepths = CtdProfiles(1).depth;
+    profileDepths = [];
+    nTransects = length(CtdProfiles);
+    for m = 1:nTransects
+        nRanges = length(CtdProfiles(m).Slices);
+        for n = 1:nRanges
+            profileDepths = unique([CtdProfiles(m).Slices(n).Layers(1).depth; profileDepths]);
+        end
+    end
     if isempty(gridDepth)
         gridDepth = min(profileDepths);
     else
@@ -224,13 +231,13 @@ function [outDir,gridLims,gridDepth,prefix,transects] = ...
     if isempty(gridLims)
         % Points in (lat,lon)
         nTransects = length(CtdProfiles);
-        nRanges = length(CtdProfiles(1).range);
+        nRanges = length(CtdProfiles(1).Slices); % same ranges for all transects
         latitudes = nan(nTransects,nRanges);
         longitudes = nan(nTransects,nRanges);
         for m = 1:nTransects
+            r = [CtdProfiles(m).Slices.range];
             [latitudes(m,:),longitudes(m,:)] = vincentyDirect(CtdProfiles(m).latitude,...
-            CtdProfiles(m).longitude,CtdProfiles(m).bearing,CtdProfiles(m).range, ...
-            'Warning', false);
+            CtdProfiles(m).longitude, CtdProfiles(m).bearing, r, 'Warning', false);
         end
 
         % Calculate grid limits

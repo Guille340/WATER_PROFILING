@@ -19,95 +19,101 @@ function HapProfiles = getHapProfiles(CtdProfiles, varargin)
     latitude = mean([CtdProfiles.latitude],'all');
     
     % Compute Sound Speed, Density, and Absorption
-    HapProfiles(1) = initialiseHapProfile();
+    HapProfiles = initialiseHapProfile();
     nTransects = length(CtdProfiles);
-    for m = 1:nTransects
-        % Depth, Temperature, and Salinity (matrices)
-        z = repmat(CtdProfiles(m).depth,size(CtdProfiles(m).temperature,1),1);
-        t = CtdProfiles(m).temperature;
-        s = CtdProfiles(m).salinity;
-        p = seawaterDepth2Pressure_LeroyParthiot1998(z,latitude,0);
-        f_khz = permute(repmat(f0_khz,[1, size(t)]),[2 3 1]);
-        
-        % Sound Speed
-        switch speForm
-            case 'ChenMillero1977'
-                c_ms = seawaterSoundSpeed_ChenMillero1977(t,s,p);
+    for m = 1:nTransects       
+        nRanges = length(CtdProfiles(m).Slices);
+        for n = 1:nRanges
+            % Depth, Temperature, and Salinity (matrices)
+            z = CtdProfiles(m).Slices(n).Layers(1).depth;
+            t = CtdProfiles(m).Slices(n).Layers(1).temperature;
+            s = CtdProfiles(m).Slices(n).Layers(1).salinity;
 
-            case 'Coppens1980'
-                c_ms = seawaterSoundSpeed_Coppens1980(t,s,z,latitude);
-                
-            case 'DelGrosso1974'
-                c_ms = seawaterSoundSpeed_DelGrosso1974(t,s,p);
-                
-            case 'FryePugh1971'
-                c_ms = seawaterSoundSpeed_FryePugh1971(t,s,p);
-                
-            case 'Kinsler1962'
-                c_ms = seawaterSoundSpeed_Kinsler1962(t,s,z);
-                
-            case 'Kinsler2000'
-                c_ms = seawaterSoundSpeed_Kinsler2000(t,s,p);
-                
-            case 'Leroy1969'
-                c_ms = seawaterSoundSpeed_Leroy1969(t,s,z,latitude);
-                
-            case 'Leroy2008'
-                c_ms = seawaterSoundSpeed_Leroy2008(t,s,z,latitude);
-                
-            case 'Lovett1978'
-                c_ms = seawaterSoundSpeed_Lovett1978(t,s,p);
-                
-            case 'Mackenzie1981'
-                c_ms = seawaterSoundSpeed_Mackenzie1981(t,s,z);
-                
-            case 'Medwin1975'
-                c_ms = seawaterSoundSpeed_Medwin1975(t,s,z);
-                
-            case 'Ross1978'
-                c_ms = seawaterSoundSpeed_Ross1978(t,s,p);
-                
-            case 'Wilson1960'
-                c_ms = seawaterSoundSpeed_Wilson1960(t,s,p);
+            p = seawaterDepth2Pressure_LeroyParthiot1998(z,latitude,0);
+            f_khz = permute(repmat(f0_khz,[1, size(t)]),[2 3 1]);
+            
+            % Sound Speed
+            switch speForm
+                case 'ChenMillero1977'
+                    c_ms = seawaterSoundSpeed_ChenMillero1977(t,s,p);
+    
+                case 'Coppens1980'
+                    c_ms = seawaterSoundSpeed_Coppens1980(t,s,z,latitude);
+                    
+                case 'DelGrosso1974'
+                    c_ms = seawaterSoundSpeed_DelGrosso1974(t,s,p);
+                    
+                case 'FryePugh1971'
+                    c_ms = seawaterSoundSpeed_FryePugh1971(t,s,p);
+                    
+                case 'Kinsler1962'
+                    c_ms = seawaterSoundSpeed_Kinsler1962(t,s,z);
+                    
+                case 'Kinsler2000'
+                    c_ms = seawaterSoundSpeed_Kinsler2000(t,s,p);
+                    
+                case 'Leroy1969'
+                    c_ms = seawaterSoundSpeed_Leroy1969(t,s,z,latitude);
+                    
+                case 'Leroy2008'
+                    c_ms = seawaterSoundSpeed_Leroy2008(t,s,z,latitude);
+                    
+                case 'Lovett1978'
+                    c_ms = seawaterSoundSpeed_Lovett1978(t,s,p);
+                    
+                case 'Mackenzie1981'
+                    c_ms = seawaterSoundSpeed_Mackenzie1981(t,s,z);
+                    
+                case 'Medwin1975'
+                    c_ms = seawaterSoundSpeed_Medwin1975(t,s,z);
+                    
+                case 'Ross1978'
+                    c_ms = seawaterSoundSpeed_Ross1978(t,s,p);
+                    
+                case 'Wilson1960'
+                    c_ms = seawaterSoundSpeed_Wilson1960(t,s,p);
+            end
+            
+            % Density
+            switch denForm
+                case 'FofonoffMillard1983'
+                    rho_kgm3 = seawaterDensity_FofonoffMillard1983(t,s,p);   
+            end
+            
+            % Absorption
+            alpha_dbkm = zeros([size(t), nFreq]);
+            switch absForm
+                case 'AinslieMcColm1998'
+                    alpha_dbkm = seawaterAbsorption_AinslieMcColm1998(...
+                        t,s,ph,z,f_khz,'tot');
+                    
+                case 'FisherSimmons1977'
+                    alpha_dbkm = seawaterAbsorption_FisherSimmons1977(...
+                        t,z,f_khz,'tot');
+                    
+                case 'FrancoisGarrison1982'
+                    alpha_dbkm = seawaterAbsorption_FrancoisGarrison1982(...
+                        t,s,ph,z,f_khz,'tot');
+                    
+                case 'Kinsler2000'
+                    alpha_dbkm = seawaterAbsorption_Kinsler2000(t,s,ph,z,f_khz,'tot');
+            end 
+            alpha_dblam = alpha_dbkm .* c_ms ./ f_khz * MS_TO_KMS * HZ_TO_KHZ; % dB/wavelength for each f
+            alpha = mean(alpha_dblam,3) + std(alpha_dblam,[],3); % mean over f
+            
+            % Populate Profiles Structure
+            HapProfiles(m).latitude = CtdProfiles(m).latitude;
+            HapProfiles(m).longitude = CtdProfiles(m).longitude;
+            HapProfiles(m).period = CtdProfiles(m).period;
+            HapProfiles(m).bearing = CtdProfiles(m).bearing;
+            HapProfiles(m).Slices(n,1).range = CtdProfiles(m).Slices(n).range;
+            HapProfiles(m).Slices(n,1).Layers(1).name = CtdProfiles(m).Slices(n).Layers(1).name;
+            HapProfiles(m).Slices(n,1).Layers(1).isHalfSpace = CtdProfiles(m).Slices(n).Layers(1).isHalfSpace;
+            HapProfiles(m).Slices(n,1).Layers(1).depth = CtdProfiles(m).Slices(n).Layers(1).depth;
+            HapProfiles(m).Slices(n,1).Layers(1).soundspeed = c_ms(:);
+            HapProfiles(m).Slices(n,1).Layers(1).density = rho_kgm3(:);
+            HapProfiles(m).Slices(n,1).Layers(1).absorption = alpha(:);
         end
-        
-        % Density
-        switch denForm
-            case 'FofonoffMillard1983'
-                rho_kgm3 = seawaterDensity_FofonoffMillard1983(t,s,p);   
-        end
-        
-        % Absorption
-        alpha_dbkm = zeros([size(t), nFreq]);
-        switch absForm
-            case 'AinslieMcColm1998'
-                alpha_dbkm = seawaterAbsorption_AinslieMcColm1998(...
-                    t,s,ph,z,f_khz,'tot');
-                
-            case 'FisherSimmons1977'
-                alpha_dbkm = seawaterAbsorption_FisherSimmons1977(...
-                    t,z,f_khz,'tot');
-                
-            case 'FrancoisGarrison1982'
-                alpha_dbkm = seawaterAbsorption_FrancoisGarrison1982(...
-                    t,s,ph,z,f_khz,'tot');
-                
-            case 'Kinsler2000'
-                alpha_dbkm = seawaterAbsorption_Kinsler2000(t,s,ph,z,f_khz,'tot');
-        end 
-        alpha_dblam = alpha_dbkm .* c_ms ./ f_khz * MS_TO_KMS * HZ_TO_KHZ; % dB/wavelength for each f
-        alpha = mean(alpha_dblam,3) + std(alpha_dblam,[],3); % mean over f
-        
-        % Populate Profiles Structure
-        HapProfiles(m).latitude = CtdProfiles(m).latitude;
-        HapProfiles(m).longitude = CtdProfiles(m).longitude;
-        HapProfiles(m).bearing = CtdProfiles(m).bearing;
-        HapProfiles(m).range = CtdProfiles(m).range;
-        HapProfiles(m).depth = CtdProfiles(m).depth;
-        HapProfiles(m).period = CtdProfiles(m).period;
-        HapProfiles(m).soundspeed = c_ms;
-        HapProfiles(m).density = rho_kgm3;
-        HapProfiles(m).absorption = alpha;
     end
 end
 

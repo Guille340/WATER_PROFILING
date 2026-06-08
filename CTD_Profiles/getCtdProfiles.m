@@ -158,18 +158,19 @@ function CtdProfiles = getCtdProfiles(tempDir, saltDir, startPoints, endPoints,.
     end
 
     % Initialise Profiles Structure
-    CtdProfiles(1) = initialiseCtdProfile();
+    CtdProfiles = repmat(initialiseCtdProfile(), nTransects, 1);
 
     % Generate bathymetry transects (lines of query points);
     for m = 1:nTransects
+        % Geographic positions of ranges in current transect
         rangesInTransect = (0:rangeStep:maxRanges(m))'; 
         [yp0,xp0,~] = vincentyDirect(soulat(m),soulon(m),bearing1(m),...
             rangesInTransect,'warning',false);
 
         % Calculate Temperature/Salinity Profiles per Point
-        nPoints = length(xp0);
-        tempData = zeros(nPoints,nDepths);
-        saltData = zeros(nPoints,nDepths);
+        nRanges = length(xp0);
+        tempData = zeros(nRanges,nDepths);
+        saltData = zeros(nRanges,nDepths);
         for q = 1:nDepths
             tempData(:,q) = interp2(X,Y,Qt(:,:,q),xp0,yp0,interpMethod);
             saltData(:,q) = interp2(X,Y,Qs(:,:,q),xp0,yp0,interpMethod);
@@ -177,16 +178,28 @@ function CtdProfiles = getCtdProfiles(tempDir, saltDir, startPoints, endPoints,.
         tempData(tempData > 1e2) = NaN; % remove values below seabed
         saltData(saltData > 1e2) = NaN; % remove values below seabed
 
-        % Populate Profiles Structure
+        % Populate Profiles Structure (general)
         CtdProfiles(m).latitude = soulat(m);
         CtdProfiles(m).longitude = soulon(m);
-        CtdProfiles(m).bearing = below360(round(bearing1(m),3),'deg+');
-        CtdProfiles(m).range = rangesInTransect; % distances in transect m [P(m),1]
-        CtdProfiles(m).depth = z;
-        CtdProfiles(m).temperature = tempData;
-        CtdProfiles(m).salinity = saltData;
         CtdProfiles(m).period = period;
+        CtdProfiles(m).bearing = below360(round(bearing1(m),3),'deg+');
+        
+        % Populate Profiles Structure (slices)
+        for n = 1:nRanges
+            % Parameters down to maximum valid depth
+            isValid = ~isnan(tempData(n,:)) & ~isnan(saltData(n,:));
+            z_n = z(isValid);
+            tempData_n = tempData(isValid);
+            saltData_n = saltData(isValid);
 
+            % Populate CTD profiles
+            CtdProfiles(m).Slices(n,1).range = rangesInTransect(n);
+            CtdProfiles(m).Slices(n,1).Layers(1).name = 'water';
+            CtdProfiles(m).Slices(n,1).Layers(1).isHalfSpace = false;
+            CtdProfiles(m).Slices(n,1).Layers(1).depth = z_n(:);
+            CtdProfiles(m).Slices(n,1).Layers(1).temperature = tempData_n(:);
+            CtdProfiles(m).Slices(n,1).Layers(1).salinity = saltData_n(:);
+        end
     end
 end
 

@@ -10,14 +10,30 @@
 %  - None
 %
 %  OUTPUT VARIABLES
-%  - CtdProfile: one-element CTD profile structure with the fields
+%  - CtdProfile (level 1): one-element CTD profile structure with the fields
+%    # latitude: geographic latitude of source location (deg).
+%    # longitude: geographic longitude of source location (deg).
+%    # period: time period over which the CTD profiles are calculated.
+%      Valid options are 'yearly', 'summer', 'autumn', 'winter', 'fall', 
+%      'january', 'february', 'march', 'april', 'may', 'june', 'july',
+%      'august', 'september', 'october', 'november', 'december'.
 %    # bearing: geographic angle of the transect (0 = North, 90 = East).
-%    # range: vector of distances between each point in the transect and
-%      the start of the transect [m]
-%    # depth: vector of depths (common to all transect points) [m]
-%    # data: array of dimensions [LENGTH(DEPTH),NPOINTSINTRANSECT] containing
-%      the temperature/salinity data for each depth and point in a transect.
-%    # measure: type of data ('temperature' or 'salinity')
+%    # Slices: see below.
+%
+%  - Slices (level 2): multi-element structure containing the vertical 
+%    cross-section of the CTD profile at the specified bearing. Each 
+%    element corresponds to one range point. Its fields are:
+%    # range: horizontal distance from the source (m).
+%    # Layers: see below.
+%
+%  - Layers (level 3): one-element structure containing the CTD profile at 
+%    the specified range. It consists of fields:
+%    # name: layer name ('water' always).
+%    # isHalfSpace: TRUE if the layer is half space (TRUE always).
+%    # depth: vector of profile depths, referred to the air-water 
+%      interface (m).
+%    # temperature: vector of temperatures at the specified depths (celsius).
+%    # salinity: vector of salinities at the specified depths (ppt).
 %    
 %  FUNCTION DEPENDENCIES
 %  - None
@@ -28,6 +44,11 @@
 %  FUNCTION CALLS
 %  1. CtdProfile = initialiseCtdProfile()
    
+%  VERSION 2.1
+%  Author: Guillermo Jimenez Arranz
+%  Date: 27 Nov 2025
+%  - Changed structure to include two substructures: Slices and Layers.
+%
 %  VERSION 2.0
 %  Author: Guillermo Jimenez Arranz
 %  Date: 11 Nov 2025
@@ -42,12 +63,20 @@
 
 function CtdProfile = initialiseCtdProfile()
 
+Layers = struct(...
+    'name', [], ...
+    'isHalfSpace', [], ...
+    'depth', [], ...
+    'temperature', [], ...
+    'salinity', []);
+
+Slices = struct(...
+    'range', [], ...
+    'Layers', Layers);
+
 CtdProfile = struct(...
     'latitude', [], ...
     'longitude', [], ...
+    'period', [], ...
     'bearing', [], ...
-    'range', [], ...
-    'depth', [], ...
-    'temperature', [], ...
-    'salinity', [], ...
-    'period', []);
+    'Slices', Slices);

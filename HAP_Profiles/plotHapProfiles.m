@@ -20,16 +20,16 @@ function hfig = plotProfiles(HapProfiles,measure,maxDepth,dataLims,prefix,outDir
 
     % Variables
     nTransects = numel(HapProfiles);
-    nRanges = length(HapProfiles(1).range);
+    nRanges = length(HapProfiles(1).Slices); % same ranges for all transects
     period = HapProfiles(1).period;
 
     % Points in (lat,lon)
     latitudes = nan(nTransects,nRanges);
     longitudes = nan(nTransects,nRanges);
     for m = 1:nTransects
+        r = [HapProfiles(m).Slices.range];
         [latitudes(m,:),longitudes(m,:)] = vincentyDirect(HapProfiles(m).latitude,...
-        HapProfiles(m).longitude,HapProfiles(m).bearing,HapProfiles(m).range, ...
-        'Warning', false);
+            HapProfiles(m).longitude, HapProfiles(m).bearing, r, 'Warning', false);
     end
     
     % Grid Area
@@ -48,18 +48,33 @@ function hfig = plotProfiles(HapProfiles,measure,maxDepth,dataLims,prefix,outDir
     else % measure = 'absorption'
         measureUnit = 'dB/\lambda';
     end
-    
-    % Average Profile
-    profilesData = [];
-    for m = 1:nTransects % thin lines
-        i1 = size(profilesData,1) + 1;
-        i2 = i1 + size(HapProfiles(m).(measure),1) - 1;
-        profilesData(i1:i2,:) = HapProfiles(m).(measure);
+
+    % Profile depths
+    profileDepths = [];
+    nTransects = length(HapProfiles);
+    for m = 1:nTransects
+        nRanges = length(HapProfiles(m).Slices);
+        for n = 1:nRanges
+            profileDepths = unique([HapProfiles(m).Slices(n).Layers(1).depth; profileDepths]);
+        end
     end
+
+    % Measure profiles
+    nDepths = length(profileDepths);
+    profilesData = nan(nRanges, nDepths);
+    for m = 1:nTransects
+        nRanges = length(HapProfiles(m).Slices);
+        for n = 1:nRanges
+            profilesData(n,:) = interp1(HapProfiles(m).Slices(n).Layers(1).depth, ...
+                HapProfiles(m).Slices(n).Layers(1).(measure), ...
+                profileDepths, 'nearest', NaN);
+        end
+    end
+
+    % Average profiles
     nProfiles = size(profilesData,1);
     profileMean = mean(profilesData, 'omitnan');
     profilePerc = prctile(profilesData,[5 50 95])';
-    profileDepths = HapProfiles(m).depth';
     isValid = ~isnan(profileMean);
     profilePerc = profilePerc(isValid,:);
     profileMean = profileMean(isValid);
@@ -183,19 +198,29 @@ function [outDir,dataLims,maxDepth,prefix] = ...
     
     % Set Depth Limits
     if isempty(maxDepth)
+        maxDepth = 0;
         nTransects = length(HapProfiles);
         for m = 1:nTransects
-            iValid = any(~isnan(HapProfiles(m).(measure)));
-            maxDepthInTransects(m) = max(HapProfiles(m).depth(iValid));
+            nRanges = length(HapProfiles(m).Slices);
+            for n = 1:nRanges
+                maxDepth = max([HapProfiles(m).Slices(n).Layers(1).depth; maxDepth]);
+            end
         end
-        maxDepth = max(maxDepthInTransects);
     end
     
     % Set Data Limits
-    if isempty(dataLims)  
-        maxData = max([HapProfiles.(measure)],[],'all');
-        minData = min([HapProfiles.(measure)],[],'all');
-        dataWidth = maxData - minData;
+    if isempty(dataLims)
+        maxData = 0;
+        minData = Inf;
+        nTransects = length(HapProfiles);
+        for m = 1:nTransects
+            nRanges = length(HapProfiles(m).Slices);
+            for n = 1:nRanges
+                maxData = max([HapProfiles(m).Slices(n).Layers(q).(measure); maxData]);
+                minData = min([HapProfiles(m).Slices(n).Layers(q).(measure); minData]);
+            end
+        end
+        dataWidth = max(maxData - minData, 0.1); % data range of at least 0.1 units
         minData = minData - 1.3*dataWidth;
         maxData = maxData + 1.3*dataWidth;
         dataLims = [minData maxData];

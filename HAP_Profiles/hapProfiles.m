@@ -17,9 +17,10 @@ saltDir = 'C:\Program Files\CMST Software\AcTUP v2.2L\AcTUP\Databases\CTD\Salini
 libDir = 'C:\Program Files\CMST Software\AcTUP v2.2L\AcTUP\Source\Libs\';
 subDir_depthGrid = 'Bathymetry\Depth_Grid';
 subDir_depthProfiles = 'Bathymetry\Depth_Profiles';
-subDir_ctdGrid = 'CTD\CTD_Grid';
-subDir_ctdProfiles = 'CTD\CTD_Profiles';
-subDir_hapProfiles = 'CTD\HAP_Profiles';
+subDir_ctdGrid = 'Water\CTD_Grid';
+subDir_ctdProfiles = 'Water\CTD_Profiles';
+subDir_hapGrid = 'Water\HAP_Grid';
+subDir_hapProfiles = 'Water\HAP_Profiles';
 subDir_gridManipulation = 'Grid_Manipulation';
 subDir_gridFiltering = 'Grid_Filtering';
 subDir_distanceBearing = 'Distance_Bearing';
@@ -30,6 +31,7 @@ addpath(genpath(fullfile(libDir,subDir_depthGrid)))
 addpath(genpath(fullfile(libDir,subDir_depthProfiles)))
 addpath(genpath(fullfile(libDir,subDir_ctdGrid)))
 addpath(genpath(fullfile(libDir,subDir_ctdProfiles)))
+addpath(genpath(fullfile(libDir,subDir_hapGrid)))
 addpath(genpath(fullfile(libDir,subDir_hapProfiles)))
 addpath(genpath(fullfile(libDir,subDir_gridManipulation)))
 addpath(genpath(fullfile(libDir,subDir_gridFiltering)))
@@ -48,12 +50,12 @@ CtdProfiles = getCtdProfiles(tempDir, saltDir, startPoints, endPoints,...
 HapProfiles = getHapProfiles(CtdProfiles);
 
 % Plotting (grids)
-plotHapGrid(HapProfiles, 'soundspeed', tempDir, saltDir, 'Prefix', prefix,...
-    'OutputDir', outDir, 'GridDepth', gridDepth, 'Transects', true);
-plotHapGrid(HapProfiles, 'density', tempDir, saltDir, 'Prefix', prefix,...
-    'OutputDir', outDir, 'GridDepth', gridDepth, 'Transects', true);
-plotHapGrid(HapProfiles, 'absorption', tempDir, saltDir, 'Prefix', prefix,...
-    'OutputDir', outDir, 'GridDepth', gridDepth, 'Transects', true);
+% plotHapGrid(HapProfiles, 'soundspeed', tempDir, saltDir, 'Prefix', prefix,...
+%     'OutputDir', outDir, 'GridDepth', gridDepth, 'Transects', true);
+% plotHapGrid(HapProfiles, 'density', tempDir, saltDir, 'Prefix', prefix,...
+%     'OutputDir', outDir, 'GridDepth', gridDepth, 'Transects', true);
+% plotHapGrid(HapProfiles, 'absorption', tempDir, saltDir, 'Prefix', prefix,...
+%     'OutputDir', outDir, 'GridDepth', gridDepth, 'Transects', true);
 
 % Plotting (profiles)
 plotHapProfiles(HapProfiles, 'soundspeed', 'Prefix', prefix,...

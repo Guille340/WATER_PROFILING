@@ -33,20 +33,26 @@ if ~iscell(z) || ~all(cellfun(@isnumeric, z)) || length(z) ~= length(r)
 end
 
 % Create *.ctd file
-nEnvRanges = length(r);
+nRanges = length(r);
 fid = fopen(filePath,'w');
 if fid ~= -1
-    for m = 1:nEnvRanges
+    for n = 1:nRanges
         % CTD profile for current environment
-        nz0 = length(z{m});
-        r0 = r(m);
-        t0 = t{m};
-        s0 = s{m};
-        z0 = z{m};
+        r_n = r(n);
+        t_n = t{n}(:);
+        s_n = s{n}(:);
+        z_n = z{n}(:);
 
+        % Remove NaNs
+        isValid = ~isnan(t_n) & ~isnan(s_n);
+        t_n = t_n(isValid);
+        s_n = s_n(isValid);
+        z_n = z_n(isValid);
+        
         % Write current CTD profile
-        fprintf(fid,'%0.1f %d\r\n', r0, nz0);
-        data = [z0(:), t0(:), s0(:)]';
+        nz = length(z_n);
+        fprintf(fid,'%0.1f %d\r\n', r_n, nz);
+        data = [z_n, t_n, s_n]';
         fprintf(fid,'%0.1f %0.1f %0.1f\n', data);
     end
     fclose(fid);      

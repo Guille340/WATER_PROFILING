@@ -20,16 +20,16 @@ function hfig = plotProfiles(CtdProfiles,measure,maxDepth,dataLims,prefix,outDir
 
     % Variables
     nTransects = numel(CtdProfiles);
-    nRanges = length(CtdProfiles(1).range);
+    nRanges = length(CtdProfiles(1).Slices);
     period = CtdProfiles(1).period;
 
     % Points in (lat,lon)
     latitudes = nan(nTransects,nRanges);
     longitudes = nan(nTransects,nRanges);
     for m = 1:nTransects
+        r = [CtdProfiles(m).Slices.range];
         [latitudes(m,:),longitudes(m,:)] = vincentyDirect(CtdProfiles(m).latitude,...
-        CtdProfiles(m).longitude,CtdProfiles(m).bearing,CtdProfiles(m).range, ...
-        'Warning', false);
+            CtdProfiles(m).longitude, CtdProfiles(m).bearing, r, 'Warning', false);
     end
     
     % Grid Area
@@ -47,18 +47,33 @@ function hfig = plotProfiles(CtdProfiles,measure,maxDepth,dataLims,prefix,outDir
     else % measure = 'salinity'
         measureUnit = 'ppt'; 
     end
-    
-    % Average Profile
-    profilesData = [];
-    for m = 1:nTransects % thin lines
-        i1 = size(profilesData,1) + 1;
-        i2 = i1 + size(CtdProfiles(m).(measure),1) - 1;
-        profilesData(i1:i2,:) = CtdProfiles(m).(measure);
+
+    % Profile depths
+    profileDepths = [];
+    nTransects = length(CtdProfiles);
+    for m = 1:nTransects
+        nRanges = length(CtdProfiles(m).Slices);
+        for n = 1:nRanges
+            profileDepths = unique([CtdProfiles(m).Slices(n).Layers(1).depth; profileDepths]);
+        end
     end
+    
+    % Measure profiles
+    nDepths = length(profileDepths);
+    profilesData = nan(nRanges, nDepths);
+    for m = 1:nTransects
+        nRanges = length(CtdProfiles(m).Slices);
+        for n = 1:nRanges
+            profilesData(n,:) = interp1(CtdProfiles(m).Slices(n).Layers(1).depth, ...
+                CtdProfiles(m).Slices(n).Layers(1).(measure), ...
+                profileDepths, 'nearest', NaN);
+        end
+    end
+
+    % Average profiles
     nProfiles = size(profilesData,1);
     profileMean = mean(profilesData, 'omitnan');
     profilePerc = prctile(profilesData,[5 50 95])';
-    profileDepths = CtdProfiles(m).depth';
     isValid = ~isnan(profileMean);
     profilePerc = profilePerc(isValid,:);
     profileMean = profileMean(isValid);
@@ -180,22 +195,32 @@ function [outDir,dataLims,maxDepth,prefix] = ...
 
     % Set Measure
     measure = lower(measure);
-    
+
     % Set Depth Limits
     if isempty(maxDepth)
+        maxDepth = 0;
         nTransects = length(CtdProfiles);
         for m = 1:nTransects
-            iValid = any(~isnan(CtdProfiles(m).(measure)));
-            maxDepthInTransects(m) = max(CtdProfiles(m).depth(iValid));
+            nRanges = length(CtdProfiles(m).Slices);
+            for n = 1:nRanges
+                maxDepth = max([CtdProfiles(m).Slices(n).Layers(1).depth; maxDepth]);
+            end
         end
-        maxDepth = max(maxDepthInTransects);
     end
 
     % Set Data Limits
-    if isempty(dataLims)  
-        maxData = max([CtdProfiles.(measure)],[],'all');
-        minData = min([CtdProfiles.(measure)],[],'all');
-        dataWidth = maxData - minData;
+    if isempty(dataLims)
+        maxData = 0;
+        minData = Inf;
+        nTransects = length(CtdProfiles);
+        for m = 1:nTransects
+            nRanges = length(CtdProfiles(m).Slices);
+            for n = 1:nRanges
+                maxData = max([CtdProfiles(m).Slices(n).Layers(1).(measure); maxData]);
+                minData = min([CtdProfiles(m).Slices(n).Layers(1).(measure); minData]);
+            end
+        end
+        dataWidth = max(maxData - minData, 0.1); % data range of at least 0.1 units
         minData = minData - 1.3*dataWidth;
         maxData = maxData + 1.3*dataWidth;
         dataLims = [minData maxData];

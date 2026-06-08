@@ -43,18 +43,25 @@ end
 nRanges = length(r);
 fid = fopen(filePath,'w');
 if fid ~= -1
-    for m = 1:nRanges
+    for n = 1:nRanges
         % HAP profile for current range point
-        nz0 = length(z{m});
-        r0 = r(m);
-        c0 = c{m};
-        d0 = d{m};
-        a0 = a{m};
-        z0 = z{m};
+        r_n = r(n);
+        c_n = c{n}(:);
+        d_n = d{n}(:);
+        a_n = a{n}(:);
+        z_n = z{n}(:);
 
-        % Write current CTD profile
-        fprintf(fid,'%0.1f %d\r\n', r0, nz0);
-        data = [z0(:), c0(:), d0(:), a0(:)]';
+        % Remove NaNs
+        isValid = ~isnan(c_n) & ~isnan(d_n) & ~isnan(a_n) & ~isnan(z_n);
+        c_n = c_n(isValid);
+        d_n = d_n(isValid);
+        a_n = a_n(isValid);
+        z_n = z_n(isValid);
+
+        % Write current HAP profile
+        nz = length(z_n);
+        fprintf(fid,'%0.1f %d\r\n', r_n, nz);
+        data = [z_n, c_n, d_n, a_n]';
         fprintf(fid,'%0.1f %0.1f %0.1f %0.1e\n', data);
     end
     fclose(fid);      

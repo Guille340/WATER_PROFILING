@@ -32,13 +32,13 @@ function hfig = plotGrid(x,y,z,Q,HapProfiles,measure,outDir,gridLims,gridDepth,p
 
     % Points in (lat,lon)
     nTransects = length(HapProfiles);
-    nRanges = length(HapProfiles(1).range); % ranges are the same for all transects
+    nRanges = length(HapProfiles(1).Slices); % ranges are the same for all transects
     latitudes = nan(nTransects,nRanges);
     longitudes = nan(nTransects,nRanges);
     for m = 1:nTransects
+        r = [HapProfiles(m).Slices.range];
         [latitudes(m,:),longitudes(m,:)] = vincentyDirect(HapProfiles(m).latitude,...
-        HapProfiles(m).longitude,HapProfiles(m).bearing,HapProfiles(m).range, ...
-        'Warning', false);
+            HapProfiles(m).longitude, HapProfiles(m).bearing, r, 'Warning', false);
     end
     
     % Grid Area
@@ -218,7 +218,14 @@ function [outDir,gridLims,gridDepth,prefix,transects] = ...
     end
     
     % Set Grid Depth
-    profileDepths = HapProfiles(1).depth;
+    profileDepths = [];
+    nTransects = length(HapProfiles);
+    for m = 1:nTransects
+        nRanges = length(HapProfiles(m).Slices);
+        for n = 1:nRanges
+            profileDepths = unique([HapProfiles(m).Slices(n).Layers(1).depth; profileDepths]);
+        end
+    end
     if isempty(gridDepth)
         gridDepth = min(profileDepths);
     else
@@ -229,14 +236,14 @@ function [outDir,gridLims,gridDepth,prefix,transects] = ...
     % Set Grid Limits
     if isempty(gridLims)
         % Points in (lat,lon)
-        nTransects = numel(HapProfiles);
-        nRanges= numel(HapProfiles(1).range);
+        nTransects = length(HapProfiles);
+        nRanges = length(HapProfiles(1).Slices); % same ranges for all transects
         latitudes = nan(nTransects,nRanges);
         longitudes = nan(nTransects,nRanges);
         for m = 1:nTransects
+            r = [HapProfiles(m).Slices.range];
             [latitudes(m,:),longitudes(m,:)] = vincentyDirect(HapProfiles(m).latitude,...
-            HapProfiles(m).longitude,HapProfiles(m).bearing,HapProfiles(m).range, ...
-            'Warning', false);
+            HapProfiles(m).longitude, HapProfiles(m).bearing, r, 'Warning', false);
         end
 
         % Calculate grid limits
